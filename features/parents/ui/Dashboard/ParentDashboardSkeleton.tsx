@@ -30,7 +30,8 @@ export function ParentDashboardSkeleton() {
       </div>
 
       {/* Metrics Skeleton */}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-3">
+        <Skeleton className="h-36 rounded-[var(--radius-lg)]" />
         <Skeleton className="h-36 rounded-[var(--radius-lg)]" />
         <Skeleton className="h-36 rounded-[var(--radius-lg)]" />
       </div>

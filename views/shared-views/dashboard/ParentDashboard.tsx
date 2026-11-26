@@ -16,11 +16,22 @@ import { ParentAppsSection } from "@/features/parents/ui/Dashboard/ParentAppsSec
 import { ParentQuickControls } from "@/features/parents/ui/Dashboard/ParentQuickControls";
 import { ParentDashboardSkeleton } from "@/features/parents/ui/Dashboard/ParentDashboardSkeleton";
 import { getInitials } from "@/shared/lib/utils";
-import { Edit2Icon, Trash2Icon, Plus, Smartphone, User } from "lucide-react";
+import {
+  Edit2Icon,
+  Trash2Icon,
+  Plus,
+  Smartphone,
+  User,
+  ShieldCheck,
+  BatteryCharging,
+  ExternalLink,
+  QrCode,
+} from "lucide-react";
 import { PairDeviceModal } from "@/shared/ui/Modal/Modals/PairDeviceModal";
 import { useParentChildren } from "@/entities/children/model/useChildren";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import Link from "next/link";
+import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/Avatar/Avatar";
 
 export default function ParentDashboard() {
   const [currentDate, setCurrentDate] = useState<Date | undefined>(undefined);
@@ -34,7 +45,7 @@ export default function ParentDashboard() {
   const { data: parentChildrenRes, isLoading: isFetchingChildren } = useParentChildren();
   const childrenList: ChildType[] = parentChildrenRes?.data ?? [];
 
-  // If no child is explicitly selected, pick the first child
+  // If no child is explicitly selected, pick the first child from backend list
   useEffect(() => {
     if ((!selectedChildId || selectedChildId === "all") && childrenList.length > 0) {
       setSelectedChildId(childrenList[0].id);
@@ -49,7 +60,7 @@ export default function ParentDashboard() {
   const device = typedChild?.device ?? null;
   const deviceId = device?.mdmId || device?.mdmDeviceId || device?.id || "";
 
-  // Fetch device metrics
+  // Fetch device telemetry & installed apps from backend
   const { data: hardwareData, isPending: isHardwarePending } = useDeviceDetail(
     deviceId,
     "hardware",
@@ -84,26 +95,70 @@ export default function ParentDashboard() {
     return <ParentDashboardSkeleton />;
   }
 
-  const relationshipLabel = typedChild
-    ? typedChild.gender === "FEMALE"
+  const genderLabel =
+    typedChild?.gender === "FEMALE"
       ? "Daughter"
-      : typedChild.gender === "MALE"
+      : typedChild?.gender === "MALE"
         ? "Son"
-        : "Child"
-    : "";
+        : typedChild?.gender || "";
+
+  const childMetaParts = [
+    genderLabel,
+    typedChild?.age != null ? `${typedChild.age} yrs` : "",
+  ].filter(Boolean);
+
+  const deviceStatus: string | null =
+    device?.deviceStatus ||
+    hardwareData?.deviceDetails?.deviceStatus ||
+    (device as any)?.status ||
+    null;
+  const isDeviceOnline = deviceStatus === "ACTIVE";
+
+  const deviceLabel = [
+    device?.manufacturer || hardwareData?.deviceDetails?.manufacturer,
+    device?.model || hardwareData?.deviceDetails?.model,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const deviceOs =
+    device?.operatingSystem ||
+    hardwareData?.deviceDetails?.operatingSystem ||
+    hardwareData?.data?.osType ||
+    null;
+
+  const rawBattery =
+    hardwareData?.realTimeStats?.batteryLevel ??
+    hardwareData?.data?.realTimeStats?.batteryLevel ??
+    null;
+  const batteryLevel = typeof rawBattery === "number" ? Math.round(rawBattery) : null;
 
   return (
-    <div className="content">
+    <section className="page active space-y-6" id="page-parent-dashboard">
       {/* Page Header */}
       <div className="page-head">
         <div className="page-head-row">
           <div>
-            <h1>Hello, {user?.firstName || "Parent"}</h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1>{user?.firstName ? `Hello, ${user.firstName}` : "Hello"}</h1>
+              {childrenList.length > 0 && (
+                <span className="rounded-full border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2.5 py-0.5 text-xs font-bold text-[var(--accent)]">
+                  {childrenList.length} {childrenList.length === 1 ? "child" : "children"}
+                </span>
+              )}
+            </div>
             <p>{currentDate && format(currentDate, "EEEE, MMMM dd, yyyy")}</p>
           </div>
           {childrenList.length > 0 && (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <ChildrenDropdown />
+              <Link
+                href="/children/add"
+                className="btn-primary inline-flex items-center gap-1.5 text-xs"
+              >
+                <Plus className="h-4 w-4" />
+                Add child
+              </Link>
             </div>
           )}
         </div>
@@ -111,11 +166,11 @@ export default function ParentDashboard() {
 
       {/* When no children exist */}
       {childrenList.length === 0 && !isFetchingChildren && (
-        <div className="surface flex flex-col items-center justify-center gap-4 rounded-[var(--radius-lg)] p-12 text-center">
+        <div className="surface flex flex-col items-center justify-center gap-4 rounded-[var(--radius-lg)] border-dashed border-[var(--card-line-strong)] p-12 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent)]">
             <User className="h-8 w-8" />
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <h3 className="text-lg font-bold text-[var(--text-1)]">No children registered</h3>
             <p className="mx-auto max-w-sm text-sm text-[var(--text-2)]">
               Add your first child profile to begin managing their devices, setting healthy
@@ -128,64 +183,171 @@ export default function ParentDashboard() {
         </div>
       )}
 
-      {/* Selected Child Hero Bar */}
+      {/* Selected Child Info Card — Solid Light Green Background (No Gradient) */}
       {typedChild && (
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-5">
-            <Avatar className="h-[80px] w-[80px]">
-              <AvatarImage src={typedChild.imageUrl ?? undefined} alt={typedChild.name} />
-              <AvatarFallback>{getInitials(typedChild.name)}</AvatarFallback>
-            </Avatar>
-            <div>
-              <h3 className="text-2xl font-bold tracking-tight text-[#1B3C73]">
-                {typedChild.name}
-              </h3>
-              <p className="text-sm font-medium text-slate-400">
-                {typedChild.age ? `Daughter, ${typedChild.age}` : "Daughter"}
-              </p>
+        <div
+          className="surface dd-hero"
+          style={{
+            background: "var(--accent-tint)",
+            borderColor: "var(--accent-border)",
+          }}
+        >
+          <div className="dd-hero-top">
+            <div className="dd-hero-id">
+              <div className="relative shrink-0">
+                <Avatar className="h-16 w-16 border-2 border-[var(--accent-border)] bg-[var(--surface)]">
+                  <AvatarImage src={typedChild.imageUrl ?? undefined} alt={typedChild.name} />
+                  <AvatarFallback className="bg-[var(--surface)] text-base font-bold text-[var(--accent)]">
+                    {getInitials(typedChild.name)}
+                  </AvatarFallback>
+                </Avatar>
+                {deviceStatus && (
+                  <span
+                    className="absolute right-0.5 bottom-0.5 h-3.5 w-3.5 rounded-full border-2 border-[var(--surface)]"
+                    style={{
+                      background: isDeviceOnline ? "#01DB5E" : "#FF6857",
+                    }}
+                  />
+                )}
+              </div>
+
+              <div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-xl font-extrabold tracking-tight text-[var(--text-1)]">
+                    {typedChild.name}
+                  </h2>
+                  {childMetaParts.length > 0 && (
+                    <span className="rounded-full border border-[var(--accent-border)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-1)]">
+                      {childMetaParts.join(" · ")}
+                    </span>
+                  )}
+                </div>
+                {(deviceLabel || device?.serialNumber) && (
+                  <p className="mt-1 text-xs text-[var(--text-2)]">
+                    {[deviceLabel, device?.serialNumber].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="dd-hero-actions">
+              {device && deviceId && (
+                <Link
+                  href={`/devices/${deviceId}?childId=${typedChild.id}`}
+                  className="dd-action-btn inline-flex items-center gap-1.5"
+                  style={{
+                    width: "auto",
+                    padding: "0 14px",
+                    height: "36px",
+                    fontSize: "12.5px",
+                    fontWeight: 600,
+                    background: "var(--surface)",
+                  }}
+                >
+                  <span>Manage device</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowEdit(true)}
+                className="dd-action-btn cursor-pointer"
+                style={{ background: "var(--surface)" }}
+                aria-label="Edit child profile"
+                title="Edit child profile"
+              >
+                <Edit2Icon className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDelete(true)}
+                className="dd-action-btn cursor-pointer"
+                style={{
+                  background: "var(--surface)",
+                  borderColor: "var(--coral-border)",
+                  color: "var(--coral)",
+                }}
+                aria-label="Delete child profile"
+                title="Delete child profile"
+              >
+                <Trash2Icon className="h-4 w-4" />
+              </button>
             </div>
           </div>
-          <div className="flex gap-4">
-            <button
-              onClick={() => setShowEdit(true)}
-              className="flex h-[52px] w-[52px] cursor-pointer items-center justify-center rounded-full bg-[#F8F9FA] transition-colors hover:bg-slate-200"
-            >
-              <Edit2Icon className="h-[22px] w-[22px] text-[#1B3C73]" />
-            </button>
-            <button
-              onClick={() => setShowDelete(true)}
-              className="flex h-[52px] w-[52px] cursor-pointer items-center justify-center rounded-full bg-[#FEF2F2] transition-colors hover:bg-red-100"
-            >
-              <Trash2Icon className="h-[22px] w-[22px] text-[#EF4444]" />
-            </button>
-          </div>
+
+          {(deviceStatus || deviceLabel || deviceOs || batteryLevel !== null) && (
+            <div className="dd-hero-chips">
+              {deviceStatus && (
+                <span className="dd-chip" style={{ background: "var(--surface)" }}>
+                  <span
+                    className="dot"
+                    style={{
+                      background: isDeviceOnline ? "#01DB5E" : "#FF6857",
+                    }}
+                  />
+                  <span>{deviceStatus}</span>
+                </span>
+              )}
+
+              {deviceLabel && (
+                <span className="dd-chip" style={{ background: "var(--surface)" }}>
+                  <Smartphone className="h-3.5 w-3.5" />
+                  Device <b>{deviceLabel}</b>
+                </span>
+              )}
+
+              {deviceOs && (
+                <span className="dd-chip" style={{ background: "var(--surface)" }}>
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  OS <b>{deviceOs}</b>
+                </span>
+              )}
+
+              {batteryLevel !== null && (
+                <span className="dd-chip" style={{ background: "var(--surface)" }}>
+                  <BatteryCharging className="h-3.5 w-3.5 text-[var(--green)]" />
+                  Battery <b>{batteryLevel}%</b>
+                </span>
+              )}
+            </div>
+          )}
         </div>
       )}
 
+      {/* Child without paired device */}
       {typedChild && !device && (
-        <div className="pt-4">
-          <EmptyDeviceCard
+        <div className="surface flex flex-col items-center justify-center gap-5 rounded-[var(--radius-lg)] border-dashed border-[var(--card-line-strong)] px-6 py-14 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent)]">
+            <QrCode className="h-8 w-8" />
+          </div>
+          <div className="max-w-md space-y-1.5">
+            <h3 className="text-lg font-bold text-[var(--text-1)]">
+              Pair {typedChild.name}&apos;s device
+            </h3>
+            <p className="text-xs leading-relaxed text-[var(--text-2)]">
+              Enroll an Android or iOS device using the Flentra Kids companion app to monitor live
+              telemetry, set screen-time boundaries, block apps, and track location.
+            </p>
+          </div>
+          <button
+            type="button"
             onClick={() => setIsPairNewDeviceModalOpen(true)}
-            className="h-[350px] rounded-[32px]"
-          />
-          <PairDeviceModal
-            open={isPairNewDeviceModalOpen}
-            onOpenChange={setIsPairNewDeviceModalOpen}
-            childId={typedChild.id}
-          />
+            className="btn-primary cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Pair new device
+          </button>
         </div>
       )}
 
-      {/* Child with paired device: Metrics + Main Grid */}
+      {/* Child with paired device: Metrics + Main Grid + Quick Controls */}
       {typedChild && device && (
         <div className="space-y-6">
-          {/* Metrics Section: Storage & Battery */}
           <ParentMetricsSection
             hardwareData={hardwareData}
             isPending={isHardwarePending && !!deviceId}
           />
 
-          {/* Main Grid: Device Overview & Top Apps */}
           <div className="grid items-stretch gap-6 lg:grid-cols-2">
             <ParentDevicesSection
               device={device}
@@ -205,14 +367,18 @@ export default function ParentDashboard() {
             />
           </div>
 
-          {/* Quick Controls Section (Spacious layout, increased height) */}
           <ParentQuickControls deviceId={deviceId} childId={typedChild.id} />
         </div>
       )}
 
-      {/* Edit Child Modal */}
+      {/* Modals */}
       {typedChild && (
         <>
+          <PairDeviceModal
+            open={isPairNewDeviceModalOpen}
+            onOpenChange={setIsPairNewDeviceModalOpen}
+            childId={typedChild.id}
+          />
           <AddEditChildModal
             open={showEdit}
             onOpenChange={setShowEdit}
@@ -231,6 +397,6 @@ export default function ParentDashboard() {
           />
         </>
       )}
-    </div>
+    </section>
   );
 }
