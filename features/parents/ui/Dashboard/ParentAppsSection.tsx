@@ -27,7 +27,7 @@ export function ParentAppsSection({
       return {
         id: app.id || app.packageName || String(idx),
         name,
-        category: app.category || (app.systemApp ? "System" : "User application"),
+        category: app.category || app.packageName || "",
         iconLetter: name.charAt(0).toUpperCase(),
         iconBg: ICON_BG_COLORS[idx % ICON_BG_COLORS.length],
         totalTime:

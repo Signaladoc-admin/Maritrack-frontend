@@ -31,7 +31,7 @@ export function ParentQuickControls({
       icon: Globe,
       iconColor: "text-[var(--coral)]",
       iconBg: "bg-[rgba(255,104,87,0.12)] border-[rgba(255,104,87,0.25)]",
-      href: `/devices/${deviceId}?tab=webhistory${query}`,
+      href: `/devices/${deviceId}?tab=web-history${query}`,
     },
     {
       title: "Live Location",

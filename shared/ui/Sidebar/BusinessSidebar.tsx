@@ -123,34 +123,6 @@ export function BusinessSidebar({
         </button>
         {!collapsed.manage && (
           <div className="nav-section-body">
-            {!isRetailerAdmin && (
-              <>
-                <Link href="/groups" className={cn("nav-item", pathname === "/groups" && "active")}>
-                  <span className="nav-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="8" cy="9" r="3" stroke="currentColor" strokeWidth="1.6"/><circle cx="17" cy="9" r="3" stroke="currentColor" strokeWidth="1.6"/><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg></span>
-                  <span className="label">Groups</span>
-                  <span className="active-dot"></span>
-                  <span className="nav-tooltip">Groups</span>
-                </Link>
-                <Link href="/restrictions" className={cn("nav-item", pathname === "/restrictions" && "active")}>
-                  <span className="nav-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.6"/><path d="M6.5 6.5l11 11" stroke="currentColor" strokeWidth="1.6"/></svg></span>
-                  <span className="label">Restrictions</span>
-                  <span className="active-dot"></span>
-                  <span className="nav-tooltip">Restrictions</span>
-                </Link>
-                <Link href="/apps" className={cn("nav-item", pathname === "/apps" && "active")}>
-                  <span className="nav-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.4" stroke="currentColor" strokeWidth="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.4" stroke="currentColor" strokeWidth="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.4" stroke="currentColor" strokeWidth="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.4" stroke="currentColor" strokeWidth="1.6"/></svg></span>
-                  <span className="label">Apps</span>
-                  <span className="active-dot"></span>
-                  <span className="nav-tooltip">Apps</span>
-                </Link>
-                <Link href="/firmware" className={cn("nav-item", pathname === "/firmware" && "active")}>
-                  <span className="nav-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" strokeWidth="1.6"/><path d="M8 9h8M8 13h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg></span>
-                  <span className="label">Firmware</span>
-                  <span className="active-dot"></span>
-                  <span className="nav-tooltip">Firmware</span>
-                </Link>
-              </>
-            )}
             <Link href="/users" className={cn("nav-item", pathname === "/users" && "active")}>
               <span className="nav-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" strokeWidth="1.6"/><path d="M4.5 20c0-3.6 3.4-6.5 7.5-6.5s7.5 2.9 7.5 6.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg></span>
               <span className="label">Device users</span>
