@@ -23,10 +23,15 @@ const deviceKeys = {
     ["devices", "messages", deviceId, options] as const,
 };
 
-export function useDevices(options: DeviceQueryOptions = {}) {
+export function useDevices(
+  options: DeviceQueryOptions = {},
+  queryOptions: { enabled?: boolean; staleTime?: number } = {}
+) {
   return useServerActionQuery(deviceKeys.list(options), getDevicesAction, [options], {
     retry: false,
     refetchOnWindowFocus: true,
+    enabled: queryOptions.enabled ?? true,
+    ...(queryOptions.staleTime !== undefined ? { staleTime: queryOptions.staleTime } : {}),
   });
 }
 
