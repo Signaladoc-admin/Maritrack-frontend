@@ -1,191 +1,140 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ChildrenDropdown } from "@/features/dashboard/business/ui/ChildrenDropdown";
+import dynamic from "next/dynamic";
+import Link from "next/link";
 import { format } from "date-fns";
-import { useDeviceDetail } from "@/features/device/model/useDeviceDetail";
-import { useParentStore } from "@/shared/stores/user.store";
-import { useGetChild, useDeleteChild } from "@/features/child-profile/model/useGetChildrenProfile";
-import { Child as ChildType } from "@/features/child-profile/model/types";
-import { AddEditChildModal } from "@/features/child-profile/ui/ChildDetailsModal";
-import { DeleteChildModal } from "@/features/child-profile/ui/ChildDeleteModal";
-import { IChildProfile } from "@/features/onboarding/personal/types";
+import { Plus } from "lucide-react";
+import { ChildrenDropdown } from "@/features/dashboard/business/ui/ChildrenDropdown";
+import type { IChildProfile } from "@/features/onboarding/personal/types";
 import { ParentMetricsSection } from "@/features/parents/ui/Dashboard/ParentMetricsSection";
 import { ParentDevicesSection } from "@/features/parents/ui/Dashboard/ParentDevicesSection";
 import { ParentAppsSection } from "@/features/parents/ui/Dashboard/ParentAppsSection";
 import { ParentQuickControls } from "@/features/parents/ui/Dashboard/ParentQuickControls";
 import { ParentDashboardSkeleton } from "@/features/parents/ui/Dashboard/ParentDashboardSkeleton";
-import { getInitials } from "@/shared/lib/utils";
-import { Edit2Icon, Trash2Icon, Plus, Smartphone, User } from "lucide-react";
-import { PairDeviceModal } from "@/shared/ui/Modal/Modals/PairDeviceModal";
-import { useParentChildren } from "@/entities/children/model/useChildren";
-import { useAuth } from "@/shared/auth/AuthProvider";
-import Link from "next/link";
+import { ParentChildHeroCard } from "@/features/parents/ui/Dashboard/ParentChildHeroCard";
+import {
+  NoChildrenEmptyState,
+  UnpairedDeviceEmptyState,
+} from "@/features/parents/ui/Dashboard/ParentEmptyStates";
+import { useParentDashboard } from "@/features/parents/model/useParentDashboard";
+
+const PairDeviceModal = dynamic(
+  () =>
+    import("@/shared/ui/Modal/Modals/PairDeviceModal").then((mod) => ({
+      default: mod.PairDeviceModal,
+    })),
+  { ssr: false }
+);
+const AddEditChildModal = dynamic(
+  () =>
+    import("@/features/child-profile/ui/ChildDetailsModal").then((mod) => ({
+      default: mod.AddEditChildModal,
+    })),
+  { ssr: false }
+);
+const DeleteChildModal = dynamic(
+  () =>
+    import("@/features/child-profile/ui/ChildDeleteModal").then((mod) => ({
+      default: mod.DeleteChildModal,
+    })),
+  { ssr: false }
+);
 
 export default function ParentDashboard() {
-  const [currentDate, setCurrentDate] = useState<Date | undefined>(undefined);
-  const [isPairNewDeviceModalOpen, setIsPairNewDeviceModalOpen] = useState(false);
-  const [showEdit, setShowEdit] = useState<boolean>(false);
-  const [showDelete, setShowDelete] = useState<boolean>(false);
-  const { selectedChildId, setSelectedChildId } = useParentStore();
-
-  const { mutateAsync: deleteChild, isPending: isDeleting } = useDeleteChild();
-
-  const { data: parentChildrenRes, isLoading: isFetchingChildren } = useParentChildren();
-  const childrenList: ChildType[] = parentChildrenRes?.data ?? [];
-
-  // If no child is explicitly selected, pick the first child
-  useEffect(() => {
-    if ((!selectedChildId || selectedChildId === "all") && childrenList.length > 0) {
-      setSelectedChildId(childrenList[0].id);
-    }
-  }, [childrenList, selectedChildId, setSelectedChildId]);
-
-  const { data: childData, isLoading: isLoadingChild } = useGetChild(
-    selectedChildId && selectedChildId !== "all" ? selectedChildId : ""
-  );
-  const typedChild =
-    (childData as ChildType | undefined) || childrenList.find((c) => c.id === selectedChildId);
-  const device = typedChild?.device ?? null;
-  const deviceId = device?.mdmId || device?.mdmDeviceId || device?.id || "";
-
-  // Fetch device metrics
-  const { data: hardwareData, isPending: isHardwarePending } = useDeviceDetail(
+  const {
+    user,
+    currentDate,
+    childrenList,
+    selectedChildId,
+    childData,
+    typedChild,
+    device,
     deviceId,
-    "hardware",
-    {
-      enabled: !!deviceId,
-    }
-  );
+    hardwareData,
+    appsData,
+    isFetchingChildren,
+    isLoadingChild,
+    isHardwarePending,
+    isAppsPending,
+    isInitialLoading,
+    isDeleting,
+    childMetaParts,
+    deviceStatus,
+    deviceLabel,
+    deviceOs,
+    batteryLevel,
+    isPairNewDeviceModalOpen,
+    setIsPairNewDeviceModalOpen,
+    showEdit,
+    setShowEdit,
+    showDelete,
+    setShowDelete,
+    handleDelete,
+  } = useParentDashboard();
 
-  const { data: appsData, isPending: isAppsPending } = useDeviceDetail(deviceId, "apps", {
-    enabled: !!deviceId,
-  });
-
-  const { user } = useAuth();
-
-  useEffect(() => {
-    setCurrentDate(new Date());
-  }, []);
-
-  const handleDelete = async () => {
-    if (!typedChild) return;
-    await deleteChild(typedChild.id);
-    setShowDelete(false);
-    if (childrenList.length > 1) {
-      const remaining = childrenList.filter((c) => c.id !== typedChild.id);
-      setSelectedChildId(remaining[0]?.id || "");
-    } else {
-      setSelectedChildId("");
-    }
-  };
-
-  if ((isFetchingChildren || isLoadingChild) && !typedChild && childrenList.length === 0) {
-    return <ParentDashboardSkeleton />;
-  }
-
-  const relationshipLabel = typedChild
-    ? typedChild.gender === "FEMALE"
-      ? "Daughter"
-      : typedChild.gender === "MALE"
-        ? "Son"
-        : "Child"
-    : "";
+  if (isInitialLoading) return <ParentDashboardSkeleton />;
 
   return (
-    <div className="content">
-      {/* Page Header */}
+    <section className="page active space-y-6" id="page-parent-dashboard">
       <div className="page-head">
         <div className="page-head-row">
           <div>
-            <h1>Hello, {user?.firstName || "Parent"}</h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1>{user?.firstName ? `Hello, ${user.firstName}` : "Hello"}</h1>
+              {childrenList.length > 0 && (
+                <span className="rounded-full border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2.5 py-0.5 text-xs font-bold text-[var(--accent)]">
+                  {childrenList.length} {childrenList.length === 1 ? "child" : "children"}
+                </span>
+              )}
+            </div>
             <p>{currentDate && format(currentDate, "EEEE, MMMM dd, yyyy")}</p>
           </div>
           {childrenList.length > 0 && (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <ChildrenDropdown />
+              <Link
+                href="/children/add"
+                className="btn-primary inline-flex items-center gap-1.5 text-xs"
+              >
+                <Plus className="h-4 w-4" />
+                Add child
+              </Link>
             </div>
           )}
         </div>
       </div>
 
-      {/* When no children exist */}
-      {childrenList.length === 0 && !isFetchingChildren && (
-        <div className="surface flex flex-col items-center justify-center gap-4 rounded-[var(--radius-lg)] p-12 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent)]">
-            <User className="h-8 w-8" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-lg font-bold text-[var(--text-1)]">No children registered</h3>
-            <p className="mx-auto max-w-sm text-sm text-[var(--text-2)]">
-              Add your first child profile to begin managing their devices, setting healthy
-              boundaries, and monitoring activity.
-            </p>
-          </div>
-          <Link href="/children/add" className="btn-primary mt-2">
-            <Plus className="h-4 w-4" /> Add child profile
-          </Link>
-        </div>
-      )}
+      {childrenList.length === 0 && !isFetchingChildren && <NoChildrenEmptyState />}
 
-      {/* Selected Child Hero Bar */}
       {typedChild && (
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-5">
-            <Avatar className="h-[80px] w-[80px]">
-              <AvatarImage src={typedChild.imageUrl ?? undefined} alt={typedChild.name} />
-              <AvatarFallback>{getInitials(typedChild.name)}</AvatarFallback>
-            </Avatar>
-            <div>
-              <h3 className="text-2xl font-bold tracking-tight text-[#1B3C73]">
-                {typedChild.name}
-              </h3>
-              <p className="text-sm font-medium text-slate-400">
-                {typedChild.age ? `Daughter, ${typedChild.age}` : "Daughter"}
-              </p>
-            </div>
-          </div>
-          <div className="flex gap-4">
-            <button
-              onClick={() => setShowEdit(true)}
-              className="flex h-[52px] w-[52px] cursor-pointer items-center justify-center rounded-full bg-[#F8F9FA] transition-colors hover:bg-slate-200"
-            >
-              <Edit2Icon className="h-[22px] w-[22px] text-[#1B3C73]" />
-            </button>
-            <button
-              onClick={() => setShowDelete(true)}
-              className="flex h-[52px] w-[52px] cursor-pointer items-center justify-center rounded-full bg-[#FEF2F2] transition-colors hover:bg-red-100"
-            >
-              <Trash2Icon className="h-[22px] w-[22px] text-[#EF4444]" />
-            </button>
-          </div>
-        </div>
+        <ParentChildHeroCard
+          child={typedChild}
+          childMetaParts={childMetaParts}
+          deviceId={deviceId}
+          hasDevice={Boolean(device)}
+          deviceStatus={deviceStatus}
+          deviceLabel={deviceLabel}
+          deviceOs={deviceOs}
+          batteryLevel={batteryLevel}
+          onEdit={() => setShowEdit(true)}
+          onDelete={() => setShowDelete(true)}
+        />
       )}
 
       {typedChild && !device && (
-        <div className="pt-4">
-          <EmptyDeviceCard
-            onClick={() => setIsPairNewDeviceModalOpen(true)}
-            className="h-[350px] rounded-[32px]"
-          />
-          <PairDeviceModal
-            open={isPairNewDeviceModalOpen}
-            onOpenChange={setIsPairNewDeviceModalOpen}
-            childId={typedChild.id}
-          />
-        </div>
+        <UnpairedDeviceEmptyState
+          childName={typedChild.name}
+          onPairDevice={() => setIsPairNewDeviceModalOpen(true)}
+        />
       )}
 
-      {/* Child with paired device: Metrics + Main Grid */}
       {typedChild && device && (
         <div className="space-y-6">
-          {/* Metrics Section: Storage & Battery */}
           <ParentMetricsSection
             hardwareData={hardwareData}
             isPending={isHardwarePending && !!deviceId}
           />
 
-          {/* Main Grid: Device Overview & Top Apps */}
           <div className="grid items-stretch gap-6 lg:grid-cols-2">
             <ParentDevicesSection
               device={device}
@@ -205,32 +154,39 @@ export default function ParentDashboard() {
             />
           </div>
 
-          {/* Quick Controls Section (Spacious layout, increased height) */}
           <ParentQuickControls deviceId={deviceId} childId={typedChild.id} />
         </div>
       )}
 
-      {/* Edit Child Modal */}
-      {typedChild && (
-        <>
-          <AddEditChildModal
-            open={showEdit}
-            onOpenChange={setShowEdit}
-            initialData={childData as IChildProfile}
-          />
-          <DeleteChildModal
-            open={showDelete}
-            onOpenChange={setShowDelete}
-            data={childData as IChildProfile}
-            title="Are you sure you want to delete this child profile?"
-            description={`Deleting ${typedChild?.name || "this child"}'s profile cannot be reverted. Are you sure?`}
-            confirmText={isDeleting ? "Deleting..." : "Delete"}
-            cancelText="Cancel"
-            onConfirm={handleDelete}
-            variant="destructive"
-          />
-        </>
+      {typedChild && isPairNewDeviceModalOpen && (
+        <PairDeviceModal
+          open={isPairNewDeviceModalOpen}
+          onOpenChange={setIsPairNewDeviceModalOpen}
+          childId={typedChild.id}
+        />
       )}
-    </div>
+
+      {typedChild && showEdit && (
+        <AddEditChildModal
+          open={showEdit}
+          onOpenChange={setShowEdit}
+          initialData={childData as IChildProfile}
+        />
+      )}
+
+      {typedChild && showDelete && (
+        <DeleteChildModal
+          open={showDelete}
+          onOpenChange={setShowDelete}
+          data={childData as IChildProfile}
+          title="Are you sure you want to delete this child profile?"
+          description={`Deleting ${typedChild?.name || "this child"}'s profile cannot be reverted. Are you sure?`}
+          confirmText={isDeleting ? "Deleting..." : "Delete"}
+          cancelText="Cancel"
+          onConfirm={handleDelete}
+          variant="destructive"
+        />
+      )}
+    </section>
   );
 }

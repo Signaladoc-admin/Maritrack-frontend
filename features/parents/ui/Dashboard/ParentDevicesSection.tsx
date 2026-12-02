@@ -12,6 +12,7 @@ interface ParentDevicesSectionProps {
   childId?: string;
   isLoadingChild: boolean;
   hardwareData?: any;
+  onPairDevice?: () => void;
 }
 
 export function ParentDevicesSection({
@@ -21,8 +22,8 @@ export function ParentDevicesSection({
   childId,
   isLoadingChild,
   hardwareData,
+  onPairDevice,
 }: ParentDevicesSectionProps) {
-  const { scrollContainerRef, events } = useDragScroll();
   const router = useRouter();
 
   if (isLoadingChild) {
