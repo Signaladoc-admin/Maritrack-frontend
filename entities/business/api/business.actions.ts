@@ -84,7 +84,7 @@ export async function createBusinessProfileAction({
   locations?: string[];
 }): Promise<any> {
   return withSafeAction(async () => {
-    
+
     const res = await apiClient(`/business-profiles`, {
       method: "POST",
       body: JSON.stringify(data),
@@ -105,7 +105,7 @@ export async function updateBusinessProfileAction({
   locations?: string[];
 }): Promise<any> {
   return withSafeAction(async () => {
-    
+
     const res = await apiClient(`/business-profiles/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),

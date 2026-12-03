@@ -205,13 +205,11 @@ export async function blockAppAction({
 }: BlockUnblockAppVariables): Promise<ActionResult<any>> {
   return withSafeAction(async () => {
     const payload = { actionId: 27, message: packageName };
-    // console.log("blockAppAction Payload:", payload);
     try {
       const response = await apiClient(`/mdm-sync/${deviceId}/action`, {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      // console.log("blockAppAction Response:", response);
       return response;
     } catch (error: any) {
       const source = error?.isBackendError
@@ -235,13 +233,11 @@ export async function unblockAppAction({
 }: BlockUnblockAppVariables): Promise<ActionResult<any>> {
   return withSafeAction(async () => {
     const payload = { actionId: 28, message: packageName };
-    // console.log("unblockAppAction Payload:", payload);
     try {
       const response = await apiClient(`/mdm-sync/${deviceId}/action`, {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      // console.log("unblockAppAction Response:", response);
       return response;
     } catch (error: any) {
       const source = error?.isBackendError
@@ -270,13 +266,11 @@ export async function uninstallAppAction({
 }: UninstallAppVariables): Promise<ActionResult<any>> {
   return withSafeAction(async () => {
     const payload = { actionId: 20, message: packageName };
-    // console.log("uninstallAppAction Payload:", payload);
     try {
       const response = await apiClient(`/mdm-sync/${deviceId}/action`, {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      // console.log("uninstallAppAction Response:", response);
       return response;
     } catch (error: any) {
       const source = error?.isBackendError
