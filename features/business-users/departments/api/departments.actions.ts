@@ -36,18 +36,9 @@ export async function getAllDepartmentsAction(filters?: {
         noRedirect: true,
       });
 
-      // console.log("[getAllDepartmentsAction] Response:", res);
-      // console.log("[getAllDepartmentsAction] Full Response JSON:\n", JSON.stringify(res, null, 2));
 
       return res.data ?? res;
     } catch (err: any) {
-      // console.error("[getAllDepartmentsAction] Error:", {
-      //   endpoint,
-      //   url: fullUrl,
-      //   error: err?.message || err,
-      //   status: err?.status,
-      //   responseData: err?.responseData,
-      // });
       throw err;
     }
   }, "Failed to get department");
@@ -83,8 +74,6 @@ export async function createDepartmentAction(data: CreateDepartmentDto): Promise
     body: payload,
   };
 
-  // console.log("createDepartmentAction Request:", requestDetails);
-
   return withSafeAction(async () => {
     try {
       const res = await apiClient(path, {
@@ -92,16 +81,8 @@ export async function createDepartmentAction(data: CreateDepartmentDto): Promise
         body: JSON.stringify(payload),
         noRedirect: true,
       });
-      // console.log("createDepartmentAction Response:", res);
       return res;
     } catch (error: any) {
-      // console.error("createDepartmentAction Error:", {
-      //   path,
-      //   url: fullUrl,
-      //   error: error?.message || error,
-      //   status: error?.status,
-      //   responseData: error?.responseData,
-      // });
       throw error;
     }
   }, "Failed to create department");

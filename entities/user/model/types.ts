@@ -21,16 +21,24 @@ export interface UserInfo {
   avatar?: string;
 }
 
+export interface UserProfileZone {
+  id: string;
+  name: string;
+  mdmZoneId?: string | null;
+}
+
 export interface UserProfile {
-  id: string,
-  firstName: string,
-  lastName: string,
-  role: string,
-  imageUrl: string | null,
-  parentId: string | null,
-  parent: Parent,
-  zone: Omit<Zone, "businessId" | "parentId">
-  email: string
+  id: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  businessRole?: BusinessRole | string | null;
+  imageUrl: string | null;
+  parentId: string | null;
+  parent: Parent | null;
+  zoneId?: string | null;
+  zone: (Omit<Zone, "businessId" | "parentId"> & { mdmZoneId?: string | null }) | UserProfileZone | null;
+  email?: string | null;
 }
 
 export interface AuthUserProfile {
